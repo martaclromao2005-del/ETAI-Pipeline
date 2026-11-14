@@ -8,15 +8,15 @@ from sklearn.model_selection import StratifiedKFold
 
 from src.data import load_data
 from src.preprocessing import (
-    clean_dataset, drop_duplicate_rows, split_features_target, split_dev_test, add_engineered_features
+    clean_dataset, drop_duplicate_rows, split_features_target, split_dev_test
 )
 from src.model import build_pipeline
 from src.evaluate import (build_scorers, cross_validate_pipeline, cv_report, oof_classification_report,
-                          fairness_report)
+                          )
 from src.tuning import tune_pipeline, nested_cross_validate, tuning_report
 from src.results import save_run, save_scores
 
-def load_config(path: str = "config.yaml") -> dict:
+def load_config(path: str = "config_adults.yaml") -> dict:
     with open(path, "r") as f:
         return yaml.safe_load(f)
 
@@ -29,7 +29,7 @@ def main():
     df_raw = load_data(config["data"]["path"])
     df_clean = clean_dataset(df_raw, config["diagnostics"])
     df_clean = drop_duplicate_rows(df_clean, config["diagnostics"].get("id_column"))
-    df_clean = add_engineered_features(df_clean)
+
 
     mnar_sources = config["preprocessing"].get("mnar_indicator_sources", [])
     X, y, extras = split_features_target(df_clean, config["data"], mnar_sources)
@@ -110,7 +110,7 @@ def main():
     for name in metrics:
         print(f"  {name:<18s} {final_scores[name].mean():.3f} ± {final_scores[name].std(ddof=1):.3f}")
     report += "\n\n" + oof_classification_report(y_dev, oof_proba)
-    report += "\n" + fairness_report(y_dev, oof_proba, extras_dev, sensitive_attr=config["data"]["sensitive_attr"])
+    
 
     pipeline.fit(X_dev, y_dev)
     refit = f"Final model: {model_type} refit on all {len(X_dev)} development rows."

@@ -1,10 +1,10 @@
 
 data:
-  path: "data_adult/adult_train.csv"
+  path: "data/adult_train.csv"
   target: "income_over_50k"   
   sensitive_attr: "race"     
 
-  drop_columns: ["id", "fnlwgt"]
+  drop_columns: ["id", "fnlwgt", "education"]
 
 test_set:
   size: 0.2
@@ -14,52 +14,73 @@ cv:
   n_splits: 5
   shuffle: true
   random_state: 42
-  # Reported for every run. fbeta_<beta> weights recall beta times as much as precision.
   metrics: ["accuracy", "balanced_accuracy", "precision", "recall", "f1", "fbeta_2", "roc_auc", "average_precision"]
-  selection_metric: "roc_auc"                       # one of metrics: what tuning maximises and runs are ranked by
-  n_jobs: 1                                         # -1 = all CPU cores
-         
+  selection_metric: "roc_auc"                      
+  n_jobs: 1                                      
 
 
 diagnostics:
   id_column: "id"
-  candidate_predictors: ["sex", "race", "age_cat", "c_charge_degree", "score_text"]
-  numeric_text_columns: ["priors_count", "prior_offenses"]
+  candidate_predictors: ["sex", "race", "workclass", "marital_status", "occupation", "relationship", "native_country", "v19", "v20", "v21", "v22", "v23", "v24", "v25"]
+  numeric_text_columns: ["age", "education_num", "capital_gain", "capital_loss", "hours_per_week", "v01", "v02", "v03", "v04", "v05", "v06", "v07", "v08", "v09", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18"]
   placeholder_tokens: ["-", "?", "n/a", "N/A", "na", "NA", ""]
   validity_rules:
-    age: {min: 18, max: 100}
-    decile_score: {min: 1, max: 10}
-    juv_fel_count: {min: 0}
-    priors_count: {min: 0, max: 60}
+    age: {min: 17, max: 90}
+    hours_per_week: {min: 1, max: 99}
+    capital_gain: {min: 0}
+    capital_loss: {min: 0}
+  
   canonical_categories:
-    sex:
-      male: "Male"
-      female: "Female"
-    race:
-      african-american: "African-American"
-      african american: "African-American"
-      caucasian: "Caucasian"
-      hispanic: "Hispanic"
-      other: "Other"
-      asian: "Asian"
-      native american: "Native American"
-    c_charge_degree:
-      f: "F"
-      felony: "F"
-      m: "M"
-      misdemeanor: "M"
-    score_text:
-      low: "Low"
-      medium: "Medium"
-      high: "High"
-  redundant_columns: ["prior_offenses", "age_in_months", "juvenile_total"]
+    native_country:
+      "cambodia": "non_us"
+      "canada": "non_us"
+      "china": "non_us"
+      "columbia": "non_us"
+      "cuba": "non_us"
+      "dominican-republic": "non_us"
+      "ecuador": "non_us"
+      "el-salvador": "non_us"
+      "england": "non_us"
+      "france": "non_us"
+      "germany": "non_us"
+      "greece": "non_us"
+      "guatemala": "non_us"
+      "haiti": "non_us"
+      "holand-netherlands": "non_us"
+      "honduras": "non_us"
+      "hong": "non_us"
+      "india": "non_us"
+      "iran": "non_us"
+      "ireland": "non_us"
+      "italy": "non_us"
+      "jamaica": "non_us"
+      "japan": "non_us"
+      "laos": "non_us"
+      "mexico": "non_us"
+      "nicaragua": "non_us"
+      "outlying-us(guam-usvi-etc)": "non_us"
+      "peru": "non_us"
+      "philippines": "non_us"
+      "poland": "non_us"
+      "portugal": "non_us"
+      "puerto-rico": "non_us"
+      "scotland": "non_us"
+      "south": "non_us"
+      "taiwan": "non_us"
+      "thailand": "non_us"
+      "trinadad&tobago": "non_us"
+      "united-states": "us"
+      "usa": "us"
+      "vietnam": "non_us"
+      "yugoslavia": "non_us"
+
 
 preprocessing:
   encoder: "target"      
   scaler: "robust"  
-  numeric_features: ["age", "juv_fel_count", "juv_misd_count", "juv_other_count", "priors_count", "priors_per_adult_year", "priors_any", "juvenile_only"]
-  categorical_features: ["sex", "age_cat", "c_charge_degree"]
-  mnar_indicator_sources: ["priors_count", "c_charge_degree", "priors_per_adult_year", "priors_any", "juvenile_only"]
+  numeric_features: ["age", "education_num", "capital_gain", "capital_loss", "hours_per_week", "v01", "v02", "v03", "v04", "v05", "v06", "v07", "v08", "v09", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18"]
+  categorical_features: ["workclass", "marital_status", "occupation", "relationship", "native_country", "v19", "v20", "v21", "v22", "v23", "v24", "v25"]
+  mnar_indicator_sources: ["native_country", "v01", "v02", "v03", "v04", "v05", "v06"]
   random_state: 42
   imputation:
     numeric_strategy: "median"      
@@ -89,7 +110,7 @@ feature_selection:
 
 
 tuning:
-  enabled: true
+  enabled: false
   n_trials: 5
   n_splits: 5
   random_state: 42
@@ -137,5 +158,5 @@ tuning:
       model__reg_alpha: {type: float, low: 0.001, high: 10.0, log: true}
       model__gamma: {type: float, low: 0.0, high: 5.0}
 output:
-  results_dir: "results"
-  scoreboard: "results/runs.csv"     
+  results_dir: "results_adults"
+  scoreboard: "results_adults/runs.csv"     

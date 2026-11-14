@@ -53,8 +53,7 @@ def oof_classification_report(y_true, oof_proba, threshold: float = 0.5) -> str:
             f"{cm.to_string()}\n\n{classification_report(y_true, y_pred, zero_division=0)}")
 
 
-def fairness_report(y_true, oof_proba, extras: pd.DataFrame, sensitive_attr: str = "race",
-                    threshold: float = 0.5) -> str:
+#def fairness_report(y_true, oof_proba, extras: pd.DataFrame, sensitive_attr: str = "race",threshold: float = 0.5) -> str:
     """
     False positive rate (share of people who did not reoffend but were predicted to) per
     group of `sensitive_attr`, for the model's out-of-fold predictions and for COMPAS's own

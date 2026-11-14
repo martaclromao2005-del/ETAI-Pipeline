@@ -195,6 +195,35 @@ I chose ROC-AUC as the selection metric. It measures how well the model ranks pe
 
 With feature selection (min_votes=1), XGBoost keeps 5 of the 16 features and scores 0.727 ± 0.011 in nested CV, against 0.728 ± 0.013 with all features. The difference of −0.0008 is about 15 times smaller than the fold-to-fold spread, and the corrected resampled t-test shows it is not significant (t = −0.35, p ≈ 0.74). So the smaller model is as good as the full one, using less than a third of the inputs. I would keep selection on, because a model with 5 inputs is easier to explain, audit and maintain, and it loses nothing in ROC-AUC. This matters in a sensitive setting like recidivism prediction, where being able to justify each input is valuable.
 
+## Week 9 - Beyond Compas
+
+OPTION A
+
+```run
+python main_adults.py
+```
+New features, removed the function and the imports
+Fairness score also removed the function and the imports 
+
+| Run | Feature selection | Default: CV mean ± std (untuned)  | Floor | Chosen hyperparameters | Features kept |
+|---|---|---:|---:|---|---|
+| XGBoost | `min_votes=2` | 0.911 ± 0.016 |  0.500 | `n_estimators=300`, `learning_rate=0.05`, `max_depth=4` (default, not tuned) | `numeric__age`, `numeric__education_num`, `numeric__capital_gain`, `numeric__capital_loss`, `numeric__hours_per_week`, `categorical__marital_status`, `categorical__occupation`, `categorical__relationship` |
+| Gradient boosting | `min_votes=2` | 0.911 ± 0.016 |  0.500 | default (`random_state=42`) | `numeric__age`, `numeric__education_num`, `numeric__capital_gain`, `numeric__capital_loss`, `numeric__hours_per_week`, `categorical__marital_status`, `categorical__occupation`, `categorical__relationship` |
+| Hist gradient boosting | `min_votes=2` | 0.905 ± 0.015 |  0.500 | default (`class_weight=balanced`) | `numeric__age`, `numeric__education_num`, `numeric__capital_gain`, `numeric__capital_loss`, `numeric__hours_per_week`, `categorical__marital_status`, `categorical__occupation`, `categorical__relationship` |
+| AdaBoost | `min_votes=2` | 0.903 ± 0.016 | 0.500 | `max_depth=1`, `n_estimators=200`, `learning_rate=1.0` | `numeric__age`, `numeric__education_num`, `numeric__capital_gain`, `numeric__capital_loss`, `numeric__hours_per_week`, `categorical__marital_status`, `categorical__occupation`, `categorical__relationship` |
+| Logistic regression | `min_votes=2` | 0.897 ± 0.014 | 0.500 | `max_iter=2000`, `class_weight=balanced` | `numeric__age`, `numeric__education_num`, `numeric__capital_gain`, `numeric__capital_loss`, `numeric__hours_per_week`, `categorical__marital_status`, `categorical__occupation`, `categorical__relationship` |
+| Oblique random forest | `min_votes=2` | 0.895 ± 0.014 |  0.500 | `n_estimators=200`, `n_components=10` | `numeric__age`, `numeric__education_num`, `numeric__capital_gain`, `numeric__capital_loss`, `numeric__hours_per_week`, `categorical__marital_status`, `categorical__occupation`, `categorical__relationship` |
+| Random forest | `min_votes=2` | 0.891 ± 0.015 |  0.500 | `n_estimators=200`, `class_weight=balanced` | `numeric__age`, `numeric__education_num`, `numeric__capital_gain`, `numeric__capital_loss`, `numeric__hours_per_week`, `categorical__marital_status`, `categorical__occupation`, `categorical__relationship`|
+| Naive Bayes | `min_votes=2` | 0.876 ± 0.013 | | 0.500 | default |`numeric__age`, `numeric__education_num`, `numeric__capital_gain`, `numeric__capital_loss`, `numeric__hours_per_week`, `categorical__marital_status`, `categorical__occupation`, `categorical__relationship` |
+| Decision tree | `min_votes=2` | 0.715 ± 0.019 |  0.500 | `class_weight=balanced` (default depth) | `numeric__age`, `numeric__education_num`, `numeric__capital_gain`, `numeric__capital_loss`, `numeric__hours_per_week`, `categorical__marital_status`, `categorical__occupation`, `categorical__relationship`|
+
+Select features where the same for all models
+
+XGboost and Gradiant boosting where the owns with better results
+
+EM FALTA :
+Tunning and prediction file
+
 ## RUN
 
 ```Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
