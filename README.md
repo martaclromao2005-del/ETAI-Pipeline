@@ -12,20 +12,29 @@ assessment algorithm actually used by US courts to help inform bail and sentenci
 
 ```
 .
-├── main.py                  # entry point: run the whole pipeline
+├── main.py                  # entry point: train, evaluate and save the model
+├── main_adults.py
+├── predict.py               # entry point: predict a new CSV with the saved model (week 10)
 ├── config.yaml               # all tunable settings live here
+├── config_adults.yaml
 ├── requirements.txt
 ├── src/
 │   ├── data.py               # loading
 │   ├── preprocessing.py      # row-preserving cleaning (incl. domain-rule checks), training-only de-duplication, deployable preprocessing pipeline, and the split that locks the final test set away (week 4)
-│   ├── model.py               # model construction + build_pipeline(): preprocessing + model as one estimator (week 5)
-│   ├── evaluate.py           # stratified k-fold cross-validation, out-of-fold report + fairness check (week 4)
+│   ├── model.py               # model construction (incl. the oblique random forest and AdaBoost builders, week 6; XGBoost, week 8) + VoteSelector, the feature-selection step (week 8) + build_pipeline(): preprocessing + selection + model as one estimator (week 5)
+│   ├── evaluate.py           # stratified k-fold cross-validation, out-of-fold report + fairness check (week 4), corrected paired test to compare two models (week 6), several metrics and out-of-fold probabilities (week 7)
 │   ├── tuning.py             # hyperparameter tuning with Optuna + nested cross-validation (week 5)
-│   └── results.py            # saves each run's report to disk
-├── results/                  # created automatically -- one file per run (not tracked in git)
+│   └── results.py            # saves each run's report to disk, and its scores to the runs table (week 7)
+├── results/                  # created automatically -- one report per run + runs.csv, the table of all runs (not tracked in git)
+├── results_adults/           # created automatically -- for the new data        
+├── models/                   # created automatically -- model.joblib, the final fitted pipeline (not tracked in git)
 └── data/
     ├── compas_two_year_recidivism.csv
-    └── README.md              # problem description + full data dictionary
+    ├── compas_new_people.csv  # 20 people without the target, to try predict.py
+    ├── README.md              # problem description + full data dictionary
+    ├── adult_new.csv          
+    ├── adult_train.csv   
+    └── ADULTS_README.md
 ```
 
 ## Pipeline progress
@@ -42,6 +51,7 @@ This table is updated after each practical class, so you can always see what cha
 | 7 | Gradient boosting + evaluating with probabilities | Three new model types in `src/model.py`: `gradient_boosting` (scikit-learn's `GradientBoostingClassifier`: each shallow tree fits the gradient of the log-loss left by the trees before it), `hist_gradient_boosting` (the same idea on binned features: much faster on large data, and it handles missing values itself) and `naive_bayes` (`GaussianNB`, a fast probabilistic baseline); gradient boosting is now the model `main.py` runs, each with its search space in `config.yaml`; evaluation now reports **several metrics** (accuracy, balanced accuracy, precision, recall, F1, F-beta, ROC-AUC, PR-AUC) and one **selection metric** (`cv.selection_metric`, ROC-AUC) that tuning maximises and runs are ranked by; out-of-fold **probabilities** (not just labels) feed the reports, with a confusion matrix; `class_weight: balanced` in the commented examples of the models that support it; new `save_scores()` in `src/results.py`: every run adds a row to `results/runs.csv` (the model and its settings, the score on each fold, the no-model floor and the untuned score on the same folds), so any two runs on the same data and folds can be compared with `corrected_paired_test()`; the printed output was reorganised to be easier to read, with the full tables in the results file (optional: keep your own format if you prefer) -- see "Model evaluation" below |
 | 8 | XGBoost + feature selection | New model type `xgboost` (`XGBClassifier`, from the `xgboost` package: gradient boosting with extra regularisation, multi-threaded, handles missing values itself), now the model `main.py` runs, with its search space in `config.yaml`; **feature selection** as a learned step of the Pipeline: new `VoteSelector` class in `src/model.py` (a random forest, gradient boosting and an L1 logistic regression vote; features with at least `min_votes` votes are kept), placed between `"prep"` and `"model"` by `build_pipeline()` when the new `feature_selection` section of `config.yaml` switches it on, so it is re-fitted on the training rows of every fold (never on the rows it is scored on); with tuning on, `select__min_votes` is tuned with the model and assessed by nested CV; the pipeline caches fitted preprocessing and selection steps during a run (`Pipeline(memory=...)`, a temporary folder deleted at the end), so tuning doesn't refit them in every trial; the final model's kept features are printed, and the scoreboard records the selection setting -- see "Feature selection" below |
 |9| Change pipeline to different objectives Option A | add config_adults.yalm , main_adults.py and results_adults for out pipeline work with different data |
+| 10 | Missing values + a deployable pipeline | The numeric imputer is a config choice (`preprocessing.imputation.numeric_strategy`): `median`, `mean`, `knn` (`KNNImputer`), `iterative` (MICE with one completed dataset, `IterativeImputer`) or `random_forest` (the missForest idea: `IterativeImputer` with a random forest per column); the numeric columns are now scaled **before** they are imputed (scalers ignore gaps when fitting, and KNN needs one scale); none of the imputers looks at the target, so they also run on new data; the runs table and report record the imputer; `main.py` **saves the final fitted pipeline** to `models/model.joblib`; new **`predict.py`**: `python predict.py new.csv predictions.csv` cleans the file with the same rules (no rows dropped) and writes one row per input row (id, probability, prediction); `data/compas_new_people.csv` to try it -- see "Missing values" and "Predicting new data" below |
 
 ## week 2
 
@@ -225,12 +235,25 @@ XGboost and Gradiant boosting where the owns with better results
 EM FALTA :
 Tunning and prediction file
 
+## Week 10
+| Run | Imputer | Model | Feature selection | Default: CV mean ± std (untuned) | Tuned: nested CV mean ± std | Floor |
+|---|---|---|---|---:|---:|---:|
+| 20261121_124757 | median | Gradient boosting | `min_votes=2` | 0.722 ± 0.012 | 0.726 ± 0.010 | 0.500 |
+| 20261121_122942 | KNN | Gradient boosting | `min_votes=2` | 0.722 ± 0.012 | 0.726 ± 0.010 | 0.500 |
+| 20261121_123320 | iterative | Gradient boosting | `min_votes=2` | 0.722 ± 0.012 | 0.726 ± 0.010 | 0.500 |
+| 20261121_123641 | random forest | Gradient boosting | `min_votes=2` | 0.722 ± 0.012 | 0.726 ± 0.010 | 0.500 |
+
+Features kept: 3 of 16: numeric__age, numeric__priors_count, numeric__priors_per_adult_year
+
+In gradient boosting, the results didn’t change across KNN, iterative, and random forest imputation. This may be because there are no missing values in the dataset, the selected features don’t contain missing values, or there’s an issue in the pipeline.
+
 ## RUN
 
 ```Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 powershell
 venv\Scripts\activate
 python main.py
+python predict.py data/compas_new_people.csv predictions.csv 
 ```
 ## PUSH
 ```git add .

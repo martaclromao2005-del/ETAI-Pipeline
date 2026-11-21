@@ -1,8 +1,13 @@
+import os
 import shutil
 import tempfile
 from datetime import datetime
 
+import joblib
+import joblib
 import optuna
+from sklearn import pipeline
+from sklearn import pipeline
 import yaml
 from sklearn.model_selection import StratifiedKFold
 
@@ -11,8 +16,8 @@ from src.preprocessing import (
     clean_dataset, drop_duplicate_rows, split_features_target, split_dev_test, add_engineered_features
 )
 from src.model import build_pipeline
-from src.evaluate import (build_scorers, cross_validate_pipeline, cv_report, oof_classification_report,
-                          fairness_report)
+from src.evaluate import (build_scorers, cross_validate_pipeline, cv_report, oof_classification_report, fairness_report
+                          )
 from src.tuning import tune_pipeline, nested_cross_validate, tuning_report
 from src.results import save_run, save_scores
 
@@ -140,6 +145,10 @@ def main():
     path = save_run(config.get("output", {}).get("results_dir", "results"), run, config, report)
     print(f"\n{refit}\nFull report (per-fold tables, tuning, confusion matrix, fairness): {path}")
 
+    model_path = config.get("output", {}).get("model_path", "models/model.joblib")
+    os.makedirs(os.path.dirname(model_path) or ".", exist_ok=True)
+    pipeline.set_params(memory=None)                # the cache folder was deleted; the saved model doesn't need it
+    joblib.dump(pipeline, model_path)
 
 if __name__ == "__main__":
     main()
