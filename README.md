@@ -247,6 +247,18 @@ Features kept: 3 of 16: numeric__age, numeric__priors_count, numeric__priors_per
 
 In gradient boosting, the results didn’t change across KNN, iterative, and random forest imputation. This may be because there are no missing values in the dataset, the selected features don’t contain missing values, or there’s an issue in the pipeline.
 
+
+## Week 11
+
+| Run | Anomaly score | Default: CV mean (untuned) | Tuned: nested CV mean ± std | Change vs none | Corrected test (vs none) | Floor |
+|---|---|---:|---:|---:|---|---:|
+| 20261206_175151 | none | 0.724 | 0.728 ± 0.013 | – | – | 0.500 |
+| 20261206_175636 | isolation_forest | 0.721 | 0.729 ± 0.012 | +0.0016 | t = 1.63, p ≈ 0.18 | 0.500 |
+| 20261206_175812 | lof | 0.721 | 0.726 ± 0.013 | −0.0019 | t = −3.10, p ≈ 0.04 | 0.500 |
+
+
+My hunch was that the score would improve the model, since handling unusual cases can help. It did not hold up. Isolation Forest scored 0.729 against 0.728 without the score. The difference (+0.0016) is much smaller than the standard deviation across folds (0.012) and is not statistically significant (p ≈ 0.18). LOF scored 0.726, slightly worse (−0.0019, p ≈ 0.04), which suggests that the neighbourhood score adds noise. So my hunch was wrong: the score does not help, probably because the model already uses age and priors_count, and being "unusual" says little about who reoffends. I keep none, as it is the simplest option.
+
 ## RUN
 
 ```Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
